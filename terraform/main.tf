@@ -307,4 +307,5 @@ module "ecs_services" {
   judge_queue_url           = module.sqs.judge_queue_url
   internal_alb_dns_name     = module.alb.internal_alb_dns_name
   internal_service_base_url = "http://${module.alb.internal_alb_dns_name}"
+  scheduled_scaling_enabled = var.scheduled_scaling_enabled
 }

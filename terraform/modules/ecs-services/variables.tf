@@ -160,3 +160,27 @@ variable "internal_service_base_url" {
   type        = string
   default     = ""
 }
+
+variable "scheduled_scaling_enabled" {
+  description = "Enable nightly scheduled scaling to shut down ECS tasks outside business hours and restart them in the morning."
+  type        = bool
+  default     = false
+}
+
+variable "scheduled_scaling_timezone" {
+  description = "IANA timezone for scheduled scaling cron expressions."
+  type        = string
+  default     = "Asia/Ho_Chi_Minh"
+}
+
+variable "scheduled_scale_down_cron" {
+  description = "Cron expression (UTC-based if timezone not supported, or local via timezone) for scaling ECS tasks to 0. Default: 18:00 daily."
+  type        = string
+  default     = "cron(0 18 * * ? *)"
+}
+
+variable "scheduled_scale_up_cron" {
+  description = "Cron expression for scaling ECS tasks back to min capacity. Default: 08:00 daily."
+  type        = string
+  default     = "cron(0 8 * * ? *)"
+}

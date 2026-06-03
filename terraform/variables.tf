@@ -172,3 +172,9 @@ variable "management_vpc_cidr_block" {
     error_message = "management_vpc_cidr_block must be a valid IPv4 CIDR block."
   }
 }
+
+variable "scheduled_scaling_enabled" {
+  description = "Enable nightly scheduled scaling to shut down all ECS tasks at 18:00 and restart at 08:00 (Asia/Ho_Chi_Minh timezone)."
+  type        = bool
+  default     = false
+}

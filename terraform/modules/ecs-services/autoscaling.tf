@@ -7,7 +7,7 @@
 resource "aws_appautoscaling_target" "identity_service" {
   service_namespace  = "ecs"
   max_capacity       = 4
-  min_capacity       = 2
+  min_capacity       = 1
   resource_id        = "service/${var.ecs_cluster_name}/${aws_ecs_service.identity_service.name}"
   scalable_dimension = "ecs:service:DesiredCount"
 }
@@ -38,7 +38,7 @@ resource "aws_appautoscaling_policy" "identity_service_cpu" {
 resource "aws_appautoscaling_target" "problem_service" {
   service_namespace  = "ecs"
   max_capacity       = 8
-  min_capacity       = 2
+  min_capacity       = 1
   resource_id        = "service/${var.ecs_cluster_name}/${aws_ecs_service.problem_service.name}"
   scalable_dimension = "ecs:service:DesiredCount"
 }
@@ -88,7 +88,7 @@ resource "aws_appautoscaling_policy" "problem_service_memory" {
 resource "aws_appautoscaling_target" "submission_service" {
   service_namespace  = "ecs"
   max_capacity       = 8
-  min_capacity       = 2
+  min_capacity       = 1
   resource_id        = "service/${var.ecs_cluster_name}/${aws_ecs_service.submission_service.name}"
   scalable_dimension = "ecs:service:DesiredCount"
 }
@@ -241,4 +241,151 @@ resource "aws_cloudwatch_metric_alarm" "worker_queue_depth_scale_down" {
   }
 
   alarm_actions = [aws_appautoscaling_policy.worker_queue_scaling.arn]
+}
+
+# =============================================================================
+# Scheduled Scaling — Scale to zero outside business hours
+#
+# When scheduled_scaling_enabled = true:
+#   18:00 (local timezone) → all services scale to 0 (min=0, max=0)
+#   08:00 (local timezone) → all services restore to min=1 with original max
+#
+# This reduces costs by stopping ECS tasks overnight and on weekends if
+# the cron expressions are adjusted accordingly.
+# =============================================================================
+
+# --- Identity Service scheduled scaling ---
+
+resource "aws_appautoscaling_scheduled_action" "identity_scale_down" {
+  count = var.scheduled_scaling_enabled ? 1 : 0
+
+  name               = "hexacode-${var.environment}-identity-nightly-scale-down"
+  service_namespace  = "ecs"
+  resource_id        = aws_appautoscaling_target.identity_service.resource_id
+  scalable_dimension = aws_appautoscaling_target.identity_service.scalable_dimension
+  schedule           = var.scheduled_scale_down_cron
+  timezone           = var.scheduled_scaling_timezone
+
+  scalable_target_action {
+    min_capacity = 0
+    max_capacity = 0
+  }
+}
+
+resource "aws_appautoscaling_scheduled_action" "identity_scale_up" {
+  count = var.scheduled_scaling_enabled ? 1 : 0
+
+  name               = "hexacode-${var.environment}-identity-morning-scale-up"
+  service_namespace  = "ecs"
+  resource_id        = aws_appautoscaling_target.identity_service.resource_id
+  scalable_dimension = aws_appautoscaling_target.identity_service.scalable_dimension
+  schedule           = var.scheduled_scale_up_cron
+  timezone           = var.scheduled_scaling_timezone
+
+  scalable_target_action {
+    min_capacity = 1
+    max_capacity = 4
+  }
+}
+
+# --- Problem Service scheduled scaling ---
+
+resource "aws_appautoscaling_scheduled_action" "problem_scale_down" {
+  count = var.scheduled_scaling_enabled ? 1 : 0
+
+  name               = "hexacode-${var.environment}-problem-nightly-scale-down"
+  service_namespace  = "ecs"
+  resource_id        = aws_appautoscaling_target.problem_service.resource_id
+  scalable_dimension = aws_appautoscaling_target.problem_service.scalable_dimension
+  schedule           = var.scheduled_scale_down_cron
+  timezone           = var.scheduled_scaling_timezone
+
+  scalable_target_action {
+    min_capacity = 0
+    max_capacity = 0
+  }
+}
+
+resource "aws_appautoscaling_scheduled_action" "problem_scale_up" {
+  count = var.scheduled_scaling_enabled ? 1 : 0
+
+  name               = "hexacode-${var.environment}-problem-morning-scale-up"
+  service_namespace  = "ecs"
+  resource_id        = aws_appautoscaling_target.problem_service.resource_id
+  scalable_dimension = aws_appautoscaling_target.problem_service.scalable_dimension
+  schedule           = var.scheduled_scale_up_cron
+  timezone           = var.scheduled_scaling_timezone
+
+  scalable_target_action {
+    min_capacity = 1
+    max_capacity = 8
+  }
+}
+
+# --- Submission Service scheduled scaling ---
+
+resource "aws_appautoscaling_scheduled_action" "submission_scale_down" {
+  count = var.scheduled_scaling_enabled ? 1 : 0
+
+  name               = "hexacode-${var.environment}-submission-nightly-scale-down"
+  service_namespace  = "ecs"
+  resource_id        = aws_appautoscaling_target.submission_service.resource_id
+  scalable_dimension = aws_appautoscaling_target.submission_service.scalable_dimension
+  schedule           = var.scheduled_scale_down_cron
+  timezone           = var.scheduled_scaling_timezone
+
+  scalable_target_action {
+    min_capacity = 0
+    max_capacity = 0
+  }
+}
+
+resource "aws_appautoscaling_scheduled_action" "submission_scale_up" {
+  count = var.scheduled_scaling_enabled ? 1 : 0
+
+  name               = "hexacode-${var.environment}-submission-morning-scale-up"
+  service_namespace  = "ecs"
+  resource_id        = aws_appautoscaling_target.submission_service.resource_id
+  scalable_dimension = aws_appautoscaling_target.submission_service.scalable_dimension
+  schedule           = var.scheduled_scale_up_cron
+  timezone           = var.scheduled_scaling_timezone
+
+  scalable_target_action {
+    min_capacity = 1
+    max_capacity = 8
+  }
+}
+
+# --- Worker Service scheduled scaling ---
+
+resource "aws_appautoscaling_scheduled_action" "worker_scale_down" {
+  count = var.scheduled_scaling_enabled ? 1 : 0
+
+  name               = "hexacode-${var.environment}-worker-nightly-scale-down"
+  service_namespace  = "ecs"
+  resource_id        = aws_appautoscaling_target.worker.resource_id
+  scalable_dimension = aws_appautoscaling_target.worker.scalable_dimension
+  schedule           = var.scheduled_scale_down_cron
+  timezone           = var.scheduled_scaling_timezone
+
+  scalable_target_action {
+    min_capacity = 0
+    max_capacity = 0
+  }
+}
+
+resource "aws_appautoscaling_scheduled_action" "worker_scale_up" {
+  count = var.scheduled_scaling_enabled ? 1 : 0
+
+  name               = "hexacode-${var.environment}-worker-morning-scale-up"
+  service_namespace  = "ecs"
+  resource_id        = aws_appautoscaling_target.worker.resource_id
+  scalable_dimension = aws_appautoscaling_target.worker.scalable_dimension
+  schedule           = var.scheduled_scale_up_cron
+  timezone           = var.scheduled_scaling_timezone
+
+  scalable_target_action {
+    min_capacity = 1
+    max_capacity = 20
+  }
 }
